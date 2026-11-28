@@ -162,6 +162,7 @@ code {
 }
 .pulse-ring { animation: pulse-ring 2s ease-out infinite; }
 
+
 @media (prefers-reduced-motion: reduce) {
   .animate-rise, .pulse-ring { animation: none; }
 }
