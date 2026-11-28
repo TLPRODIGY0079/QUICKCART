@@ -2,7 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { z } from 'zod'
 import { toast } from 'sonner'
-import { ArrowRight, BadgeCheck, CalendarClock, Check, Loader2, MessageCircle, Phone, Star, Zap } from 'lucide-react'
+import { ArrowRight, BadgeCheck, CalendarClock, Check, ImagePlus, Loader2, MessageCircle, Phone, Star, X, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { areas, areaById, services, storeById, type ServiceId } from '@/data/fixtures'
 import { ServiceIcon } from '@/components/tuma/service-icon'
 import { MiniMap, type MapPin } from '@/components/tuma/mini-map'
+import { LocationPicker, type PickableLocation } from '@/components/tuma/location-picker'
 import { estimatePrice, formatKwacha, matchRunners, type Match } from '@/lib/matching'
 import { cn } from '@/lib/utils'
 
@@ -57,14 +58,21 @@ const notesPlaceholder: Record<ServiceId, string> = {
 const paymentOptions = ['Airtel Money', 'MTN MoMo', 'Card', 'Cash'] as const
 
 type Phase = 'details' | 'matching' | 'matched' | 'tracking'
+type BookingLocation = PickableLocation & { areaId: string; landmark: string; photos: File[]; confirmed: boolean }
+
+function locationFromArea(id: PickableLocation['id'], areaId: string): BookingLocation {
+  const area = areaById(areaId) ?? areas[0]
+  return { id, areaId: area.id, label: area.name, lat: area.lat, lng: area.lng, landmark: '', photos: [], confirmed: false }
+}
 
 function RequestPage() {
   const search = Route.useSearch()
   const store = search.store ? storeById(search.store) : undefined
 
   const [serviceId, setServiceId] = useState<ServiceId>(search.service ?? 'shopping')
-  const [fromId, setFromId] = useState(store?.areaId ?? search.from ?? 'manda-hill')
-  const [toId, setToId] = useState(search.to ?? 'kabulonga')
+  const [pickup, setPickup] = useState(() => locationFromArea('pickup', store?.areaId ?? search.from ?? 'manda-hill'))
+  const [dropoff, setDropoff] = useState(() => locationFromArea('dropoff', search.to ?? 'kabulonga'))
+  const [activePin, setActivePin] = useState<PickableLocation['id']>('pickup')
   const [notes, setNotes] = useState(store ? `Order from ${store.name}${search.items ? ` · ${search.items} items` : ''}` : '')
   const [when, setWhen] = useState<'now' | 'later'>('now')
   const [payment, setPayment] = useState<(typeof paymentOptions)[number]>('Airtel Money')
@@ -72,20 +80,25 @@ function RequestPage() {
   const [chosen, setChosen] = useState<string | null>(null)
 
   const service = services.find((s) => s.id === serviceId)!
-  const from = areaById(fromId)!
-  const to = areaById(toId)!
+  const from = { ...areaById(pickup.areaId)!, name: pickup.label, lat: pickup.lat, lng: pickup.lng }
+  const to = { ...areaById(dropoff.areaId)!, name: dropoff.label, lat: dropoff.lat, lng: dropoff.lng }
   const price = estimatePrice(service, from, to)
-  const matches = useMemo(() => matchRunners(service, from), [service, from])
+  const matches = matchRunners(service, from)
   const selected = matches.find((m) => m.runner.id === chosen) ?? matches[0]
 
-  // Changing the job resets the flow back to details.
-  useEffect(() => {
+  function updateBookingLocation(id: 'pickup' | 'dropoff', update: (current: BookingLocation) => BookingLocation) {
+    const setLocation = id === 'pickup' ? setPickup : setDropoff
+    setLocation(update)
     setPhase('details')
     setChosen(null)
-  }, [serviceId, fromId, toId])
+  }
 
   function findRunners() {
-    if (fromId === toId && serviceId !== 'errand') {
+    if (!pickup.confirmed || !dropoff.confirmed) {
+      toast.error('Confirm both map pins first', { description: 'Search for an address or landmark, use your location, or place each pin on the map.' })
+      return
+    }
+    if (pickup.lat === dropoff.lat && pickup.lng === dropoff.lng && serviceId !== 'errand') {
       toast.error('Pickup and drop-off are the same place', { description: 'Choose a different drop-off area.' })
       return
     }
@@ -135,7 +148,11 @@ function RequestPage() {
                     key={s.id}
                     type="button"
                     aria-pressed={s.id === serviceId}
-                    onClick={() => setServiceId(s.id)}
+                    onClick={() => {
+                      setServiceId(s.id)
+                      setPhase('details')
+                      setChosen(null)
+                    }}
                     className={cn(
                       'flex flex-col items-start gap-2 rounded-2xl border p-3 text-left text-sm transition-colors motion-reduce:transition-none',
                       s.id === serviceId ? 'border-primary bg-primary/10 ring-1 ring-primary' : 'bg-card hover:bg-muted',
@@ -150,8 +167,8 @@ function RequestPage() {
             </fieldset>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <AreaSelect id="from" label={pickupLabel[serviceId]} value={fromId} onChange={setFromId} dot="bg-primary" />
-              <AreaSelect id="to" label={dropoffLabel[serviceId]} value={toId} onChange={setToId} dot="bg-foreground" />
+              <LocationCard id="pickup" label={pickupLabel[serviceId]} value={pickup} onChange={(update) => updateBookingLocation('pickup', update)} dot="bg-primary" />
+              <LocationCard id="dropoff" label={dropoffLabel[serviceId]} value={dropoff} onChange={(update) => updateBookingLocation('dropoff', update)} dot="bg-foreground" />
             </div>
 
             <div className="space-y-2">
@@ -212,7 +229,18 @@ function RequestPage() {
       </div>
 
       <div className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-        <MiniMap pins={pins} className="aspect-[4/3]" />
+        {phase === 'details' ? (
+          <LocationPicker
+            locations={[pickup, dropoff]}
+            activeId={activePin}
+            onActiveChange={setActivePin}
+            onLocationChange={(id, point, label) => {
+              updateBookingLocation(id, (current) => ({ ...current, ...point, label: label ?? 'Dropped pin location', confirmed: true }))
+            }}
+          />
+        ) : (
+          <MiniMap pins={pins} className="aspect-[4/3]" />
+        )}
 
         {phase === 'details' && (
           <div className="rounded-2xl border border-dashed bg-card/60 p-6 text-center text-sm text-muted-foreground">
@@ -264,6 +292,84 @@ function RequestPage() {
             </div>
           ))}
       </div>
+    </div>
+  )
+}
+
+function LocationCard({
+  id,
+  label,
+  value,
+  onChange,
+  dot,
+}: {
+  id: 'pickup' | 'dropoff'
+  label: string
+  value: BookingLocation
+  onChange: (update: (current: BookingLocation) => BookingLocation) => void
+  dot: string
+}) {
+  return (
+    <fieldset className="space-y-3 rounded-2xl border bg-card p-4">
+      <legend className="sr-only">{label}</legend>
+      <Label htmlFor={`${id}-area`} className="flex items-center gap-2 font-semibold">
+        <span className={cn('size-2.5 rounded-full', dot)} /> {label}
+      </Label>
+      <AreaSelect
+        id={`${id}-area`}
+        label="Town or area"
+        value={value.areaId}
+        onChange={(areaId) => {
+          const area = areaById(areaId)!
+          onChange((current) => ({ ...current, areaId, label: area.name, lat: area.lat, lng: area.lng, confirmed: false }))
+        }}
+        dot={dot}
+      />
+      <div className="space-y-1.5">
+        <Label htmlFor={`${id}-address`}>Street, building or exact place</Label>
+        <Input id={`${id}-address`} value={value.label} onChange={(event) => onChange((current) => ({ ...current, label: event.target.value, confirmed: false }))} placeholder="e.g. Shop 4, Manda Hill Mall" />
+      </div>
+      <p className={cn('text-xs font-medium', value.confirmed ? 'text-secondary' : 'text-muted-foreground')}>
+        {value.confirmed ? 'Map pin confirmed' : 'Confirm this spot with search or the map'}
+      </p>
+      <div className="space-y-1.5">
+        <Label htmlFor={`${id}-landmark`}>Nearby landmark or directions</Label>
+        <Input id={`${id}-landmark`} value={value.landmark} onChange={(event) => onChange((current) => ({ ...current, landmark: event.target.value }))} placeholder="e.g. Gate opposite the fuel station" />
+      </div>
+      <LocationPhotos id={id} files={value.photos} onChange={(photos) => onChange((current) => ({ ...current, photos }))} />
+    </fieldset>
+  )
+}
+
+function LocationPhotos({ id, files, onChange }: { id: string; files: File[]; onChange: (files: File[]) => void }) {
+  const previews = useMemo(() => files.map((file) => URL.createObjectURL(file)), [files])
+  useEffect(() => () => previews.forEach((url) => URL.revokeObjectURL(url)), [previews])
+
+  function addPhotos(list: FileList | null) {
+    if (!list) return
+    const added = Array.from(list).filter((file) => file.type.startsWith('image/') && file.size <= 8 * 1024 * 1024)
+    onChange([...files, ...added].slice(0, 4))
+  }
+
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={`${id}-photos`} className="inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold hover:bg-muted">
+        <ImagePlus className="size-4" /> Add location photos
+      </Label>
+      <input id={`${id}-photos`} type="file" accept="image/*" multiple className="sr-only" onChange={(event) => { addPhotos(event.currentTarget.files); event.currentTarget.value = '' }} />
+      <p className="text-xs text-muted-foreground">Up to 4 images, 8 MB each. Photos are saved in this booking draft; secure sharing is connected with live job submission.</p>
+      {previews.length > 0 && (
+        <ul className="flex flex-wrap gap-2" aria-label="Selected location photos">
+          {previews.map((url, index) => (
+            <li key={`${files[index]?.name}-${index}`} className="relative">
+              <img src={url} alt={`Location attachment ${index + 1}`} className="size-16 rounded-lg border object-cover" />
+              <button type="button" aria-label={`Remove photo ${index + 1}`} onClick={() => onChange(files.filter((_, fileIndex) => fileIndex !== index))} className="absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-foreground text-background shadow">
+                <X className="size-3.5" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
