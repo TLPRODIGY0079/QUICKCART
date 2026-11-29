@@ -16,6 +16,7 @@ import { Route as RequestRouteImport } from './routes/request'
 import { Route as RunnersRouteImport } from './routes/runners'
 import { Route as StoresIndexRouteImport } from './routes/stores.index'
 import { Route as StoresStoreIdRouteImport } from './routes/stores.$storeId'
+import { Route as VerifyTokenRouteImport } from './routes/verify.$token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,6 +53,11 @@ const StoresStoreIdRoute = StoresStoreIdRouteImport.update({
   path: '/stores/$storeId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VerifyTokenRoute = VerifyTokenRouteImport.update({
+  id: '/verify/$token',
+  path: '/verify/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -60,6 +66,7 @@ export interface FileRoutesByFullPath {
   '/request': typeof RequestRoute
   '/runners': typeof RunnersRoute
   '/stores/$storeId': typeof StoresStoreIdRoute
+  '/verify/$token': typeof VerifyTokenRoute
   '/stores/': typeof StoresIndexRoute
 }
 export interface FileRoutesByTo {
@@ -69,6 +76,7 @@ export interface FileRoutesByTo {
   '/request': typeof RequestRoute
   '/runners': typeof RunnersRoute
   '/stores/$storeId': typeof StoresStoreIdRoute
+  '/verify/$token': typeof VerifyTokenRoute
   '/stores': typeof StoresIndexRoute
 }
 export interface FileRoutesById {
@@ -79,6 +87,7 @@ export interface FileRoutesById {
   '/request': typeof RequestRoute
   '/runners': typeof RunnersRoute
   '/stores/$storeId': typeof StoresStoreIdRoute
+  '/verify/$token': typeof VerifyTokenRoute
   '/stores/': typeof StoresIndexRoute
 }
 export interface FileRouteTypes {
@@ -90,6 +99,7 @@ export interface FileRouteTypes {
     | '/request'
     | '/runners'
     | '/stores/$storeId'
+    | '/verify/$token'
     | '/stores/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -99,6 +109,7 @@ export interface FileRouteTypes {
     | '/request'
     | '/runners'
     | '/stores/$storeId'
+    | '/verify/$token'
     | '/stores'
   id:
     | '__root__'
@@ -108,6 +119,7 @@ export interface FileRouteTypes {
     | '/request'
     | '/runners'
     | '/stores/$storeId'
+    | '/verify/$token'
     | '/stores/'
   fileRoutesById: FileRoutesById
 }
@@ -118,6 +130,7 @@ export interface RootRouteChildren {
   RequestRoute: typeof RequestRoute
   RunnersRoute: typeof RunnersRoute
   StoresStoreIdRoute: typeof StoresStoreIdRoute
+  VerifyTokenRoute: typeof VerifyTokenRoute
   StoresIndexRoute: typeof StoresIndexRoute
 }
 
@@ -172,6 +185,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StoresStoreIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/verify/$token': {
+      id: '/verify/$token'
+      path: '/verify/$token'
+      fullPath: '/verify/$token'
+      preLoaderRoute: typeof VerifyTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -182,6 +202,7 @@ const rootRouteChildren: RootRouteChildren = {
   RequestRoute: RequestRoute,
   RunnersRoute: RunnersRoute,
   StoresStoreIdRoute: StoresStoreIdRoute,
+  VerifyTokenRoute: VerifyTokenRoute,
   StoresIndexRoute: StoresIndexRoute,
 }
 export const routeTree = rootRouteImport

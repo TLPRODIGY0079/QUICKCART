@@ -1,6 +1,6 @@
 // Minimal Supabase client (Auth + REST + Storage) built on fetch.
 // No extra npm dependency, so the existing pnpm-lock.yaml stays valid.
-// Needs VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (anon key only, never service_role).
+// Needs VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (publishable/anon key only, never service_role).
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -129,6 +129,8 @@ async function freshToken(): Promise<string | null> {
     return null
   }
 }
+
+export const getAccessToken = () => freshToken()
 
 async function api<T>(base: string, path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   if (!URL_ || !KEY) throw new Error('The app is not connected to Supabase yet.')
