@@ -9,14 +9,10 @@ export interface MapPin {
 }
 
 function getMapUrl(pins: MapPin[]) {
-<<<<<<< HEAD
-  const points = pins.length ? pins : [{ lat: -15.4167, lng: 28.2833 }]
-=======
   const validPins = pins.filter(
     (pin) => Number.isFinite(pin.lat) && Number.isFinite(pin.lng) && Math.abs(pin.lat) <= 90 && Math.abs(pin.lng) <= 180,
   )
   const points = validPins.length ? validPins : [{ lat: -15.4167, lng: 28.2833 }]
->>>>>>> 93c3144654af9f6d21be8a1e6fdec746c6505c71
   const latitudes = points.map((pin) => pin.lat)
   const longitudes = points.map((pin) => pin.lng)
   const latSpan = Math.max(Math.max(...latitudes) - Math.min(...latitudes), 0.012)
@@ -29,18 +25,12 @@ function getMapUrl(pins: MapPin[]) {
     Math.max(...longitudes) + lngPadding,
     Math.min(85, Math.max(...latitudes) + latPadding),
   ]
-<<<<<<< HEAD
-  const params = new URLSearchParams({ bbox: bounds.join(','), layer: 'mapnik' })
-
-  // OpenStreetMap's embed API supports one marker, centered on the first location.
-=======
   const params = new URLSearchParams({
     bbox: bounds.join(','),
     layer: 'mapnik',
   })
 
   // The OSM embed API supports one marker. Center it on the pickup/first location.
->>>>>>> 93c3144654af9f6d21be8a1e6fdec746c6505c71
   params.set('marker', `${points[0].lat},${points[0].lng}`)
   return `https://www.openstreetmap.org/export/embed.html?${params.toString()}`
 }
