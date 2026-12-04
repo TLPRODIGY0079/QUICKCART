@@ -3,8 +3,6 @@
 Signed-out visitors are redirected to `/login`. After signing in, the app returns them to the original path, query string and hash (for example, `/request?service=shopping&from=manda-hill`).
 
 Sign-in uses Supabase Auth through the built-in client in `src/lib/sb.ts`.
-Sign-in uses **Supabase Auth** through a tiny built-in client (`src/lib/sb.ts`, no new npm package, so `pnpm-lock.yaml` stays valid).
-
 ## Connect Supabase (5 minutes)
 1. Create a Supabase project. Authentication > Providers: Email on (turn off "Confirm email" while testing).
 2. Authentication > URL Configuration: set Site URL to your Netlify address (and `http://localhost:3000` for local work).
