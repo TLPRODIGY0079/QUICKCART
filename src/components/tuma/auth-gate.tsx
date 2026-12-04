@@ -5,6 +5,8 @@ import { Logo } from './logo'
 import { SiteHeader } from './site-header'
 import { SiteFooter } from './site-footer'
 
+const RETURN_TO_KEY = 'tuma.auth.returnTo'
+
 function Splash() {
   return (
     <div className="grid min-h-dvh place-items-center bg-background">
@@ -17,8 +19,8 @@ function Splash() {
 }
 
 /**
- * The first screen is always /login. Signed-out visitors are sent there from any URL;
- * after signing in they land on the home page (/).
+ * Require authentication for app routes while preserving the requested path,
+ * query string and hash across the login flow.
  */
 export function AuthGate({ children }: { children: ReactNode }) {
   const { ready, user } = useAuth()
@@ -28,8 +30,23 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!ready) return
-    if (!user && !onLogin) void navigate({ to: '/login', replace: true })
-    else if (user && onLogin) void navigate({ to: '/', replace: true })
+    if (!user && !onLogin) {
+      const requestedUrl = window.location.pathname + window.location.search + window.location.hash
+      if (requestedUrl.startsWith('/') && !requestedUrl.startsWith('//')) {
+        window.sessionStorage.setItem(RETURN_TO_KEY, requestedUrl)
+      }
+      void navigate({ to: '/login', replace: true })
+      return
+    }
+
+    if (user && onLogin) {
+      const returnTo = window.sessionStorage.getItem(RETURN_TO_KEY)
+      window.sessionStorage.removeItem(RETURN_TO_KEY)
+      const safeReturnTo = returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//') && !returnTo.startsWith('/login')
+        ? returnTo
+        : '/'
+      window.location.replace(safeReturnTo)
+    }
   }, [ready, user, onLogin, navigate])
 
   if (!ready || (!user && !onLogin) || (user && onLogin)) return <Splash />

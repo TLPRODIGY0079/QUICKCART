@@ -126,7 +126,7 @@ function LoginPage() {
           {!configured && (
             <div className="mt-6 rounded-lg border border-dashed border-border p-4 text-sm">
               <p className="font-medium">Supabase is not connected yet</p>
-              <p className="mt-1 text-muted-foreground">Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to sign in for real. Until then you can look around in demo mode.</p>
+              <p className="mt-1 text-muted-foreground">Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to sign in for real. Until then you can look around in demo mode.</p>
               <Button type="button" variant="outline" className="mt-3 rounded-full" onClick={startDemo}>Continue in demo mode</Button>
             </div>
           )}

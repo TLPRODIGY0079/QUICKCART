@@ -1,9 +1,9 @@
 // Minimal Supabase client (Auth + REST + Storage) built on fetch.
 // No extra npm dependency, so the existing pnpm-lock.yaml stays valid.
-// Needs VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (publishable/anon key only, never service_role).
+// Needs VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY (publishable/anon key only, never service_role).
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined
-const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+const KEY = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY) as string | undefined
 export const supabaseConfigured = Boolean(URL_ && KEY)
 const SESSION_KEY = 'tuma.session'
 
