@@ -8,6 +8,7 @@ interface AuthValue {
   isDemo: boolean
   configured: boolean
   firstName: string
+  role: string | null
   signIn: (email: string, password: string) => Promise<void>
   signUp: (email: string, password: string, data: Record<string, unknown>) => Promise<{ confirmed: boolean }>
   signOut: () => Promise<void>
@@ -18,17 +19,36 @@ const AuthContext = createContext<AuthValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false)
+  const [role, setRole] = useState<string | null>(null)
   const session = useSyncExternalStore(sb.subscribe, sb.getSession, () => null)
 
   useEffect(() => {
     sb.loadSession()
-    setReady(true)
     const onStorage = (e: StorageEvent) => {
       if (e.key === 'tuma.session') sb.syncFromStorage()
     }
     window.addEventListener('storage', onStorage)
+    setReady(true)
     return () => window.removeEventListener('storage', onStorage)
   }, [])
+
+  useEffect(() => {
+    async function fetchRole() {
+      if (!session?.user || session.demo || !sb.supabaseConfigured) {
+        setRole(null)
+        return
+      }
+      try {
+        const profiles = await sb.select<{ role: string }>(
+          `profiles?select=role&id=eq.${encodeURIComponent(session.user.id)}&limit=1`,
+        )
+        setRole(profiles?.[0]?.role ?? null)
+      } catch {
+        setRole(null)
+      }
+    }
+    fetchRole()
+  }, [session])
 
   const signIn = useCallback((email: string, password: string) => sb.signInWithPassword(email, password), [])
   const signUp = useCallback((email: string, password: string, data: Record<string, unknown>) => sb.signUp(email, password, data), [])
@@ -42,12 +62,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isDemo: Boolean(session?.demo),
       configured: sb.supabaseConfigured,
       firstName: name.split(/[\s@]/)[0] ?? '',
+      role,
       signIn,
       signUp,
       signOut,
       startDemo: sb.startDemo,
     }
-  }, [ready, session, signIn, signUp, signOut])
+  }, [ready, session, role, signIn, signUp, signOut])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

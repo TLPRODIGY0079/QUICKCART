@@ -109,7 +109,7 @@ function RequestPage() {
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
   const store = search.store ? storeById(search.store) : undefined
-  const { user } = useAuth()
+  const { user, role } = useAuth()
 
   const [serviceId, setServiceId] = useState<ServiceId>(
     search.service ?? 'shopping',
@@ -189,6 +189,12 @@ function RequestPage() {
       })
       return
     }
+    if (role !== 'client') {
+      toast.error('Account setup required', {
+        description: 'Your account needs to be configured as a client to send requests. Please sign out and create a new account with the client role.',
+      })
+      return
+    }
     setSubmitting(true)
     try {
       const result = await sb.rpc<{
@@ -252,11 +258,18 @@ function RequestPage() {
             : 'Request saved; looking for an available runner',
         )
     } catch (cause) {
-      toast.error(
-        cause instanceof Error
-          ? cause.message
-          : 'Your request could not be sent.',
-      )
+      const errorMessage = cause instanceof Error ? cause.message : 'Your request could not be sent.'
+      if (errorMessage.includes('401') || errorMessage.includes('Unauthorized') || errorMessage.includes('Authentication required')) {
+        toast.error('Authentication failed', {
+          description: 'Your session may have expired. Please sign in again.',
+        })
+      } else if (errorMessage.includes('client profile') || errorMessage.includes('client profile is required')) {
+        toast.error('Account setup required', {
+          description: 'Your account needs to be configured as a client. Please sign out and create a new account with the client role.',
+        })
+      } else {
+        toast.error(errorMessage)
+      }
     } finally {
       setSubmitting(false)
     }
