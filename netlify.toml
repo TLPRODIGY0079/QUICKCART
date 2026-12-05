@@ -3,6 +3,8 @@
   publish = "dist/client"
 [build.environment]
   NODE_VERSION = "24"
+  VITE_SUPABASE_URL = "https://wkjispuhuxnhdyyyntks.supabase.co"
+  VITE_SUPABASE_ANON_KEY = "sb_publishable_y9qSBZHcEQjhYQRwGSAR1w_AL9aQ2Bf"
 [dev]
   framework = "#custom"
   command = "npm run dev"
