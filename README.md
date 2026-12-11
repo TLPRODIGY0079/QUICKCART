@@ -1,12 +1,12 @@
-# Login first, then home
+# Tuma — Supabase authentication
 
-The first screen is always `/login`. Signed-out visitors are sent there from any URL. After signing in you land on the home page (`/`).
-Sign-in uses **Supabase Auth** through a tiny built-in client (`src/lib/sb.ts`, no new npm package, so `pnpm-lock.yaml` stays valid).
+Signed-out visitors are redirected to `/login`. After signing in, the app returns them to the original path, query string and hash (for example, `/request?service=shopping&from=manda-hill`).
 
+Sign-in uses Supabase Auth through the built-in client in `src/lib/sb.ts`.
 ## Connect Supabase (5 minutes)
 1. Create a Supabase project. Authentication > Providers: Email on (turn off "Confirm email" while testing).
 2. Authentication > URL Configuration: set Site URL to your Netlify address (and `http://localhost:3000` for local work).
-3. Copy `.env.example` to `.env` and fill `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (anon key only, never service_role).
+3. Copy `.env.example` to `.env` and fill `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (publishable key only, never service_role).
 4. `pnpm install && pnpm dev`, open http://localhost:3000. You should see the sign-in page first.
 5. Netlify: Site settings > Environment variables: add the same two `VITE_` variables, then redeploy (they are read at build time).
 
@@ -14,7 +14,7 @@ Without the two variables the sign-in page shows a **Continue in demo mode** but
 
 ## What changed in this version
 - `src/lib/sb.ts` Supabase client (auth, REST, storage upload) / `src/lib/auth.tsx` AuthProvider + `useAuth()`.
-- `src/components/tuma/auth-gate.tsx` redirects: signed out -> `/login`, signed in on `/login` -> `/`.
+- `src/components/tuma/auth-gate.tsx` redirects signed-out visitors to `/login` and restores their original local URL after sign-in.
 - `src/routes/login.tsx` sign in / create account (name, phone, and "I'm here to": client, runner or store owner; runner and store requests are recorded for admin review).
 - `src/routes/__root.tsx` wraps the app in the gate. `site-header.tsx` shows "Hi, name" and Sign out.
 
