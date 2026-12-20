@@ -41,7 +41,8 @@
     "react-hook-form": "7.90.0",
     "sonner": "2.0.8",
     "tailwind-merge": "3.7.0",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "nitro": "^2.12.9"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
