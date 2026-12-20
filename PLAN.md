@@ -1,6 +1,6 @@
 # Tuma: product roadmap
 
-Tuma is a Zambia-wide "send a runner for anything" platform. It combines shop-and-deliver (DoorDash-style), people transport (Uber-style), and parcel and errand runs (Yango Deli-style) in one app, plus store accounts with product catalogues.
+Tuma is a Zambia-wide "send a runner for anything" platform. Customers choose a service under one umbrella: passenger rides, shop-and-deliver, parcels, school and airport pickups, car-servicing runs, and general errands. The same accounts, runner network, matching, tracking and pricing foundation support the service catalogue, plus store accounts with product catalogues.
 
 Each milestone is a small, self-contained piece of work. Continue from the first unchecked milestone.
 
@@ -12,8 +12,8 @@ Each milestone is a small, self-contained piece of work. Continue from the first
 - `/business` store account creation with live preview.
 - All data is stubbed in `src/data/fixtures.ts`. Matching and pricing live in `src/lib/matching.ts`.
 
-## Milestone 2: Data model (Netlify Database + Drizzle)
-- Tables: `users`, `runner_profiles` (vehicle, verification status, specialties, last location), `stores`, `products`, `areas`, `jobs` (service, pickup/dropoff coordinates, notes, schedule, price, status), `job_events` (status timeline), `payments`.
+## Milestone 2: Data model (Supabase + PostgreSQL)
+- Existing Supabase foundation: `profiles`, `runner_profiles`, `jobs`, `job_offers`, `job_events`, `job_tracking`, notifications, chat and attachments. Add stores/products and configurable pricing tables through reviewed migrations. Runner locations are stored as PostGIS geography.
 - Seed from `fixtures.ts`, then replace fixture imports with route loaders and server functions.
 
 ## Milestone 3: Accounts & roles (Netlify Identity)
@@ -22,7 +22,7 @@ Each milestone is a small, self-contained piece of work. Continue from the first
 - Runner onboarding: NRC, selfie and vehicle documents (uploaded to Netlify Blobs), plus a review queue.
 
 ## Milestone 4: Real booking & matching API
-- Server function to create a job, run `matchRunners` against live runner locations (stored in the DB), and offer the job to the top N runners in turn with a short acceptance timeout.
+- Supabase RPC creates a job and offers it to eligible nearby runners using live runner locations. Passenger rides are a distinct service in the unified catalogue and require a verified car-based runner.
 - Runners send location updates. Jobs move through `requested → assigned → at_pickup → in_progress → delivered`.
 - Client tracking page reads real job events (polling first, then live updates).
 
@@ -30,7 +30,10 @@ Each milestone is a small, self-contained piece of work. Continue from the first
 - Store owner dashboard: edit profile, add and edit products with photos (Blobs plus Image CDN), mark items out of stock, see incoming orders.
 - Persist `/business` submissions. Admin approval before a store goes public.
 
-## Milestone 6: Payments
+## Milestone 6: Pricing & payments
+- Fare calculator uses road distance and estimated duration, with service-specific base fares, included distance, per-kilometre/per-minute rates and minimum fares.
+- Add live demand counts to enable a capped demand multiplier; show the complete fare breakdown before confirmation. Pilot rates must be calibrated against local route samples and runner operating costs.
+- Payments
 - Mobile money (Airtel Money, MTN MoMo) and cards through a Zambian-capable provider (e.g. Flutterwave), plus cash on delivery.
 - Runner wallet and daily payouts. Platform commission configuration.
 
