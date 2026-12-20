@@ -28,7 +28,8 @@ import {
   type PickableLocation,
 } from '@/components/tuma/location-picker'
 import { JobLive } from '@/components/tuma/job-live'
-import { estimatePrice, formatKwacha } from '@/lib/matching'
+import { distanceKm, formatKwacha } from '@/lib/matching'
+import { calculateFare, getRouteMetrics, type RouteMetrics } from '@/lib/pricing'
 import { useAuth } from '@/lib/auth'
 import * as sb from '@/lib/sb'
 import { cn } from '@/lib/utils'
@@ -52,6 +53,7 @@ export const Route = createFileRoute('/request')({
 })
 
 const pickupLabel: Record<ServiceId, string> = {
+  ride: 'Where should we pick you up?',
   shopping: 'Where should they shop?',
   parcel: 'Collect from',
   school: 'School location',
@@ -60,6 +62,7 @@ const pickupLabel: Record<ServiceId, string> = {
   errand: 'Where does the errand start?',
 }
 const dropoffLabel: Record<ServiceId, string> = {
+  ride: 'Where are you going?',
   shopping: 'Deliver to',
   parcel: 'Deliver to',
   school: 'Drop the kids at',
@@ -68,6 +71,7 @@ const dropoffLabel: Record<ServiceId, string> = {
   errand: 'Finish at',
 }
 const notesPlaceholder: Record<ServiceId, string> = {
+  ride: 'Passenger count, luggage and any pickup instructions.',
   shopping:
     'Shopping list, e.g. 2kg kapenta, 1 tray eggs, 5L cooking oil. Call me before any substitutions.',
   parcel: 'What is it, how big, and who receives it?',
@@ -149,7 +153,20 @@ function RequestPage() {
     lat: dropoff.lat,
     lng: dropoff.lng,
   }
-  const price = estimatePrice(service, from, to)
+  const [routeMetrics, setRouteMetrics] = useState<RouteMetrics>(() => {
+    const km = distanceKm(from, to) * 1.25
+    return { km, minutes: (km / 24) * 60, source: 'estimated' }
+  })
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void getRouteMetrics(pickup, dropoff, 'driving', controller.signal)
+      .then(setRouteMetrics)
+      .catch(() => undefined)
+    return () => controller.abort()
+  }, [pickup.lat, pickup.lng, dropoff.lat, dropoff.lng])
+
+  const price = calculateFare(serviceId, routeMetrics)
 
   function updateBookingLocation(
     id: 'pickup' | 'dropoff',
@@ -455,7 +472,7 @@ function RequestPage() {
             <div className="flex items-center justify-between rounded-2xl border bg-card p-4">
               <div>
                 <p className="text-sm text-muted-foreground">
-                  Runner fee · {price.km.toFixed(1)} km
+                  Runner fee · {price.route.km.toFixed(1)} km · {price.route.source === 'mapbox' ? 'road route' : 'estimated route'}
                   {!sameCity && ' · intercity'}
                 </p>
                 <p className="font-display text-3xl font-bold">
