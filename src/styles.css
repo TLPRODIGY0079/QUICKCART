@@ -27,9 +27,9 @@ code {
   --card-foreground: oklch(0.2 0.025 160);
   --popover: oklch(0.995 0.005 80);
   --popover-foreground: oklch(0.2 0.025 160);
-  --primary: oklch(0.6 0.155 48);
+  --primary: oklch(0.66 0.19 42);
   --primary-foreground: oklch(0.99 0.01 80);
-  --secondary: oklch(0.36 0.08 158);
+  --secondary: oklch(0.42 0.14 155);
   --secondary-foreground: oklch(0.98 0.01 120);
   --muted: oklch(0.935 0.018 80);
   --muted-foreground: oklch(0.48 0.025 150);
@@ -39,8 +39,8 @@ code {
   --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(0.88 0.022 80);
   --input: oklch(0.88 0.022 80);
-  --ring: oklch(0.6 0.155 48);
-  --chart-1: oklch(0.6 0.155 48);
+  --ring: oklch(0.66 0.19 42);
+  --chart-1: oklch(0.66 0.19 42);
   --chart-2: oklch(0.45 0.1 158);
   --chart-3: oklch(0.55 0.2 27);
   --chart-4: oklch(0.78 0.15 85);
@@ -63,10 +63,10 @@ code {
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.141 0.005 285.823);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.21 0.006 285.885);
-  --secondary: oklch(0.274 0.006 286.033);
-  --secondary-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.72 0.18 42);
+  --primary-foreground: oklch(0.2 0.03 45);
+  --secondary: oklch(0.55 0.13 155);
+  --secondary-foreground: oklch(0.98 0.01 150);
   --muted: oklch(0.274 0.006 286.033);
   --muted-foreground: oklch(0.705 0.015 286.067);
   --accent: oklch(0.274 0.006 286.033);
@@ -75,7 +75,7 @@ code {
   --destructive-foreground: oklch(0.637 0.237 25.331);
   --border: oklch(0.274 0.006 286.033);
   --input: oklch(0.274 0.006 286.033);
-  --ring: oklch(0.442 0.017 285.786);
+  --ring: oklch(0.72 0.18 42);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
@@ -264,9 +264,21 @@ code {
   }
 
   .glass-nav-dark {
-    background: rgba(0, 0, 0, 0.7) !important;
+    background: rgba(12, 20, 17, 0.76) !important;
     backdrop-filter: blur(20px) saturate(180%) !important;
     -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
     border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+  }
+}
+
+
+/* Tuma visual accents: vivid, polished surfaces without losing the glass feel. */
+@layer utilities {
+  .tuma-glow {
+    box-shadow: 0 18px 48px -24px color-mix(in oklch, var(--primary) 55%, transparent);
+  }
+  .tuma-orb {
+    background: radial-gradient(circle, color-mix(in oklch, var(--primary) 22%, transparent), transparent 68%);
+    filter: blur(2px);
   }
 }
