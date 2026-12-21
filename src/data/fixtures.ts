@@ -7,6 +7,7 @@
  */
 
 export type ServiceId =
+  | 'ride'
   | 'shopping'
   | 'parcel'
   | 'school'
@@ -29,6 +30,17 @@ export interface Service {
 }
 
 export const services: Service[] = [
+  {
+    id: 'ride',
+    name: 'Passenger rides',
+    tagline: 'Book an affordable point-to-point ride with a nearby driver.',
+    icon: 'CarFront',
+    basePrice: 18,
+    perKm: 5.5,
+    vehicles: ['car'],
+    needsVerifiedRunner: true,
+    example: 'A ride from Chelstone to Lusaka CBD',
+  },
   {
     id: 'shopping',
     name: 'Shop & deliver',
