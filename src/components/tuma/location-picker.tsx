@@ -113,11 +113,7 @@ export function LocationPicker({
   }, [activeLat, activeLng, activeId])
 
   useEffect(() => {
-    if (!token || query.trim().length < 3) {
-      setSuggestions([])
-      setSearching(false)
-      return
-    }
+    if (!token || query.trim().length < 3) return
     const controller = new AbortController()
     const timeout = window.setTimeout(async () => {
       try {
