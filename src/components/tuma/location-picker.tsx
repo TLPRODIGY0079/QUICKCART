@@ -37,7 +37,6 @@ export function LocationPicker({
   const markersRef = useRef<Partial<Record<PickableLocation['id'], Marker>>>({})
   const sessionRef = useRef('')
   const activeIdRef = useRef(activeId)
-  const changeLocationRef = useRef(onLocationChange)
   const locationsRef = useRef(locations)
   const [query, setQuery] = useState('')
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
@@ -49,7 +48,6 @@ export function LocationPicker({
 
   useEffect(() => {
     activeIdRef.current = activeId
-    changeLocationRef.current = onLocationChange
     locationsRef.current = locations
   }, [activeId, onLocationChange, locations])
 
@@ -135,9 +133,11 @@ export function LocationPicker({
           proximity: `${active.lng},${active.lat}`,
         })
         const response = await fetch(`https://api.mapbox.com/search/searchbox/v1/suggest?${params}`, { signal: controller.signal })
-        if (!response.ok) throw new Error('Location search is temporarily unavailable.')
-        const data = (await response.json()) as { suggestions?: Suggestion[] }
-        let results = data.suggestions ?? []
+        let results: Suggestion[] = []
+        if (response.ok) {
+          const data = (await response.json()) as { suggestions?: Suggestion[] }
+          results = data.suggestions ?? []
+        }
 
         // Search Box coverage can be sparse for some Zambian addresses. If it
         // returns nothing, use Mapbox's global geocoder as a second lookup path.
