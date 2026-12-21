@@ -49,7 +49,7 @@ function Hero() {
             the garage. Tell us what you need and we match the closest trusted runner in minutes.
           </p>
 
-          <div className="bg-gradient-to-br from-white/70 to-white/40 backdrop-blur-[30px] saturate-[200%] border border-white/50 shadow-lg rounded-2xl p-4 sm:p-5">
+          <div className="glass-card tuma-glow relative overflow-hidden rounded-3xl p-4 sm:p-6">
             <p className="mb-3 text-sm font-semibold">What do you need done?</p>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Service">
               {services.map((s) => (
@@ -60,7 +60,7 @@ function Hero() {
                   onClick={() => setService(s.id)}
                   className={cn(
                     'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors motion-reduce:transition-none',
-                    service === s.id ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-muted',
+                    service === s.id ? 'border-transparent bg-gradient-to-r from-primary via-orange-500 to-amber-500 text-white shadow-lg shadow-primary/25' : 'border-border/60 bg-background/70 hover:border-primary/40 hover:bg-primary/5',
                   )}
                 >
                   <ServiceIcon id={s.id} className="size-4" />
@@ -161,8 +161,8 @@ function Services() {
             to="/request"
             search={{ service: s.id }}
             className={cn(
-              'group relative flex flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br from-white/70 to-white/40 backdrop-blur-[30px] saturate-[200%] border border-white/50 p-6 transition-all hover:-translate-y-1 hover:shadow-xl motion-reduce:transition-none',
-              i === 0 ? 'bg-primary text-primary-foreground lg:row-span-2' : i === 2 ? 'bg-secondary text-secondary-foreground' : 'bg-card',
+              'group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-white/45 p-6 shadow-md backdrop-blur-2xl transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl motion-reduce:transition-none before:pointer-events-none before:absolute before:-right-12 before:-top-12 before:size-40 before:rounded-full before:bg-white/15 before:blur-3xl',
+              i === 0 ? 'bg-gradient-to-br from-primary via-orange-500 to-amber-500 text-white shadow-xl shadow-primary/20 lg:row-span-2' : i === 2 ? 'bg-gradient-to-br from-secondary via-emerald-700 to-teal-600 text-white shadow-xl shadow-secondary/20' : 'bg-gradient-to-br from-card via-card to-primary/5 hover:border-primary/30',
             )}
           >
             <div>
