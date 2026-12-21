@@ -16,6 +16,7 @@ interface Suggestion {
   name: string
   place_formatted?: string
   full_address?: string
+  coordinates?: [number, number]
 }
 
 const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN
@@ -72,18 +73,13 @@ export function LocationPicker({
         })
         map = instance
         instance.addControl(new mapboxgl.NavigationControl({ showCompass: true }), 'top-right')
-        instance.on('click', (event) => {
-          changeLocationRef.current(activeIdRef.current, { lat: event.lngLat.lat, lng: event.lngLat.lng }, 'Dropped pin location')
-        })
 
+        // Locations are selected from address search results, not by dragging or
+        // dropping map pins. The map is a visual confirmation of those results.
         for (const location of initialLocations) {
-          const marker = new mapboxgl.Marker({ color: location.id === activeIdRef.current ? '#b85c38' : '#23483c', draggable: true })
+          const marker = new mapboxgl.Marker({ color: location.id === activeIdRef.current ? '#b85c38' : '#23483c' })
             .setLngLat([location.lng, location.lat])
             .addTo(instance)
-          marker.on('dragend', () => {
-            const point = marker.getLngLat()
-            changeLocationRef.current(location.id, { lat: point.lat, lng: point.lng }, 'Dropped pin location')
-          })
           markersRef.current[location.id] = marker
         }
         mapRef.current = instance
@@ -119,7 +115,11 @@ export function LocationPicker({
   }, [activeLat, activeLng, activeId])
 
   useEffect(() => {
-    if (!token || query.trim().length < 3) return
+    if (!token || query.trim().length < 3) {
+      setSuggestions([])
+      setSearching(false)
+      return
+    }
     const controller = new AbortController()
     const timeout = window.setTimeout(async () => {
       try {
@@ -131,13 +131,43 @@ export function LocationPicker({
           country: 'ZM',
           language: 'en',
           limit: '5',
+          types: 'address,poi,street,place,locality,neighborhood,postcode',
           proximity: `${active.lng},${active.lat}`,
         })
         const response = await fetch(`https://api.mapbox.com/search/searchbox/v1/suggest?${params}`, { signal: controller.signal })
         if (!response.ok) throw new Error('Location search is temporarily unavailable.')
         const data = (await response.json()) as { suggestions?: Suggestion[] }
-        setSuggestions(data.suggestions ?? [])
-        setError('')
+        let results = data.suggestions ?? []
+
+        // Search Box coverage can be sparse for some Zambian addresses. If it
+        // returns nothing, use Mapbox's global geocoder as a second lookup path.
+        if (results.length === 0) {
+          const geocodeParams = new URLSearchParams({
+            country: 'ZM',
+            language: 'en',
+            types: 'address,poi,place,locality,neighborhood,postcode',
+            limit: '5',
+            proximity: `${active.lng},${active.lat}`,
+            access_token: token,
+          })
+          const geocodeResponse = await fetch(
+            `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query.trim())}.json?${geocodeParams}`,
+            { signal: controller.signal },
+          )
+          if (geocodeResponse.ok) {
+            const geocodeData = (await geocodeResponse.json()) as {
+              features?: Array<{ id: string; text: string; place_name: string; center: [number, number] }>
+            }
+            results = (geocodeData.features ?? []).map((feature) => ({
+              mapbox_id: feature.id,
+              name: feature.text,
+              place_formatted: feature.place_name,
+              coordinates: feature.center,
+            }))
+          }
+        }
+        setSuggestions(results)
+        setError(results.length ? '' : 'No matching locations found. Try a nearby landmark, road name or full address.')
       } catch (cause) {
         if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Could not search locations.')
       } finally {
@@ -155,18 +185,23 @@ export function LocationPicker({
     setSearching(true)
     setError('')
     try {
-      const params = new URLSearchParams({ access_token: token, session_token: sessionRef.current, language: 'en' })
-      const response = await fetch(
-        `https://api.mapbox.com/search/searchbox/v1/retrieve/${encodeURIComponent(suggestion.mapbox_id)}?${params}`,
-      )
-      if (!response.ok) throw new Error('Could not load that location. Try dropping the pin on the map.')
-      const data = (await response.json()) as {
-        features?: Array<{ geometry?: { coordinates?: [number, number] }; properties?: { name?: string; full_address?: string; place_formatted?: string } }>
+      let coordinates = suggestion.coordinates
+      let label = suggestion.full_address ?? [suggestion.name, suggestion.place_formatted].filter(Boolean).join(', ')
+
+      if (!coordinates) {
+        const params = new URLSearchParams({ access_token: token, session_token: sessionRef.current, language: 'en' })
+        const response = await fetch(
+          `https://api.mapbox.com/search/searchbox/v1/retrieve/${encodeURIComponent(suggestion.mapbox_id)}?${params}`,
+        )
+        if (!response.ok) throw new Error('Could not load that address. Please choose another search result.')
+        const data = (await response.json()) as {
+          features?: Array<{ geometry?: { coordinates?: [number, number] }; properties?: { name?: string; full_address?: string; place_formatted?: string } }>
+        }
+        const feature = data.features?.[0]
+        coordinates = feature?.geometry?.coordinates
+        label = feature?.properties?.full_address ?? [feature?.properties?.name, feature?.properties?.place_formatted].filter(Boolean).join(', ')
       }
-      const feature = data.features?.[0]
-      const coordinates = feature?.geometry?.coordinates
-      if (!coordinates) throw new Error('No map coordinates were returned for that result.')
-      const label = feature.properties?.full_address ?? [feature.properties?.name, feature.properties?.place_formatted].filter(Boolean).join(', ')
+      if (!coordinates) throw new Error('No coordinates were returned for that address. Try another result.')
       onLocationChange(activeId, { lng: coordinates[0], lat: coordinates[1] }, label)
       setQuery('')
       setSuggestions([])
@@ -186,7 +221,7 @@ export function LocationPicker({
     }
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => onLocationChange(activeId, { lat: coords.latitude, lng: coords.longitude }, 'Current location'),
-      () => setError('Could not get your location. You can search for a landmark or drop the pin manually.'),
+      () => setError('Could not get your location. Please search for an address or nearby landmark.'),
       { enableHighAccuracy: true, timeout: 10000 },
     )
   }
@@ -196,8 +231,8 @@ export function LocationPicker({
       <div className="space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="font-semibold">Pin the exact spot</p>
-            <p className="text-xs text-muted-foreground">Search for a street, shop, school or landmark, then adjust the pin.</p>
+            <p className="font-semibold">Search for an address or place</p>
+            <p className="text-xs text-muted-foreground">Type a house or street address, neighbourhood, shop, school or landmark. Choose the closest match.</p>
           </div>
           <div className="flex gap-1 rounded-full border p-1">
             {locations.map((location) => (
@@ -262,7 +297,7 @@ export function LocationPicker({
         {error && <p role="status" className="text-xs text-destructive">{error}</p>}
       </div>
       {token ? (
-        <div ref={containerRef} className="h-72 w-full bg-muted sm:h-96" aria-label="Interactive map. Click to place or drag the active marker." />
+        <div ref={containerRef} className="h-72 w-full bg-muted sm:h-96" aria-label="Map showing the searched pickup and drop-off locations." />
       ) : (
         <div className="grid h-72 place-items-center bg-muted p-6 text-center text-sm text-muted-foreground">Add <code>VITE_MAPBOX_ACCESS_TOKEN</code> to enable the interactive map.</div>
       )}
