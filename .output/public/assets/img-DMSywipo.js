@@ -1,0 +1,1 @@
+var e=e=>`/img/${e}`;export{e as t};

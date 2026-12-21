@@ -1,4 +1,5 @@
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+import { Analytics } from '@vercel/analytics/react'
 
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -71,6 +72,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           </TooltipProvider>
         </AuthProvider>
         <Toaster />
+        <Analytics />
         <Scripts />
       </body>
     </html>
