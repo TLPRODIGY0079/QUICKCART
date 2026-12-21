@@ -1,0 +1,1 @@
+function e(e,t){let n=(t.lat-e.lat)*Math.PI/180,r=(t.lng-e.lng)*Math.PI/180,i=Math.sin(n/2)**2+Math.cos(e.lat*Math.PI/180)*Math.cos(t.lat*Math.PI/180)*Math.sin(r/2)**2;return 12742*Math.asin(Math.sqrt(i))}function t(t,n,r){let i=e(n,r);return{km:i,total:Math.round(t.basePrice+i*t.perKm)}}var n=e=>`K${e.toLocaleString(`en-ZM`,{maximumFractionDigits:0})}`;export{n,t};
