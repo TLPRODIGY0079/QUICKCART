@@ -362,17 +362,17 @@ function RequestPage() {
                       setPhase('details')
                     }}
                     className={cn(
-                      'flex flex-col items-start gap-2 rounded-2xl border p-3 text-left text-sm transition-colors motion-reduce:transition-none',
+                      'group flex flex-col items-start gap-3 rounded-2xl border p-3.5 text-left text-sm transition-all duration-200 motion-reduce:transition-none',
                       s.id === serviceId
-                        ? 'border-primary bg-primary/10 ring-1 ring-primary'
-                        : 'bg-card hover:bg-muted',
+                        ? 'scale-[1.02] border-transparent bg-gradient-to-br from-primary via-orange-500 to-amber-500 text-white shadow-lg shadow-primary/25'
+                        : 'border-border/70 bg-card/80 backdrop-blur-xl hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/5 hover:shadow-md',
                     )}
                   >
                     <ServiceIcon
                       id={s.id}
                       className={cn(
-                        'size-5',
-                        s.id === serviceId && 'text-primary',
+                        'size-5 transition-transform group-hover:scale-110',
+                        s.id === serviceId ? 'text-white' : 'text-primary',
                       )}
                     />
                     <span className="font-semibold leading-tight">
@@ -469,13 +469,16 @@ function RequestPage() {
               </div>
             </fieldset>
 
-            <div className="flex items-center justify-between rounded-2xl border bg-card p-4">
+            <div className="relative flex items-center justify-between overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-secondary/10 p-5 shadow-lg shadow-primary/10">
               <div>
-                <p className="text-sm text-muted-foreground">
-                  Runner fee · {price.route.km.toFixed(1)} km · {price.route.source === 'mapbox' ? 'road route' : 'estimated route'}
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
+                  Your estimated fee
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {price.route.km.toFixed(1)} km · {price.route.source === 'mapbox' ? 'road route' : 'estimated route'}
                   {!sameCity && ' · intercity'}
                 </p>
-                <p className="font-display text-3xl font-bold">
+                <p className="font-display text-4xl font-extrabold tracking-tight">
                   {formatKwacha(price.total)}
                 </p>
                 {search.basket ? (
